@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import { createApp } from "./app";
-import { openDb, recordEvent } from "./db";
+import { addTask, completeTask, listTasks, openDb, recordEvent } from "./db";
 
 let dir: string;
 let db: Database;
@@ -79,16 +79,21 @@ test("a task without text is refused and nothing is stored", async () => {
   expect(await (await createApp(db).request("/api/tasks")).json()).toEqual([]);
 });
 
-test("completing a task marks it done once, keeping the first completed time", async () => {
+test("completing a task through the API marks it done", async () => {
   const task = await (await postTask("Write report")).json();
   const res = await complete(task.id);
   expect(res.status).toBe(200);
   const done = await res.json();
   expect(done).toMatchObject({ id: task.id, done: true });
   expect(typeof done.completedAt).toBe("string");
+});
 
-  const again = await (await complete(task.id)).json();
-  expect(again.completedAt).toBe(done.completedAt);
+test("completing a task again keeps the first completed time", () => {
+  const task = addTask(db, "Write report");
+  const first = "2026-01-01T09:00:00.000Z";
+  expect(completeTask(db, task.id, new Date(first))?.completedAt).toBe(first);
+  expect(completeTask(db, task.id, new Date("2026-01-02T09:00:00.000Z"))?.completedAt).toBe(first);
+  expect(listTasks(db)[0]?.completedAt).toBe(first);
 });
 
 test("completing an unknown or malformed id is refused", async () => {
