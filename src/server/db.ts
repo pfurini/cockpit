@@ -33,6 +33,23 @@ export function recordEvent(db: Database, type: EventType, at = new Date()): voi
   db.query("INSERT INTO events (type, at) VALUES (?, ?)").run(type, at.toISOString());
 }
 
+/**
+ * The bet's number: distinct local dates among today and the 6 days before it (server time zone)
+ * with at least one `opened` event before 10:00. Between 0 and 7.
+ */
+export function morningsOpened(db: Database, now = new Date()): number {
+  const type: EventType = "opened";
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6); // local midnight, DST-safe
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const rows = db.query("SELECT at FROM events WHERE type = ? AND at >= ?").all(type, start.toISOString()) as { at: string }[];
+  const mornings = new Set<string>();
+  for (const { at } of rows) {
+    const t = new Date(at);
+    if (t < end && t.getHours() < 10) mornings.add(`${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`);
+  }
+  return mornings.size;
+}
+
 /** How many events of each type were recorded. Types with none still appear, with 0. */
 export function countEvents(db: Database): Record<EventType, number> {
   const counts = Object.fromEntries(EVENT_TYPES.map((t) => [t, 0])) as Record<EventType, number>;
