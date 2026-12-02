@@ -119,13 +119,13 @@ The factory files one phase at a time. Each phase leaves the product working.
 
 ## Open questions
 
-- [ ] Confirm: Phase 1 is tasks plus the open counter only; the calendar moves to Phase 2, though the requirements named calendar and tasks together as the first end-to-end flow. Settled by the owner accepting or moving the calendar into Phase 1.
-- [ ] Confirm: the threshold is 4 of 7 mornings in each of the two weeks (the owner's own "not working" line), counted as a majority of mornings.
-- [ ] Confirm: the 14-day window starts the day Phase 3 merges, since the bet compares Cockpit against opening GitHub first.
-- [ ] Confirm: "opened" means the page was loaded in a browser; one open per morning is enough to count that day.
-- [ ] Confirm: "before 10:00 local time" uses the clock and time zone of the machine running Cockpit.
-- [ ] Confirm: "I still open GitHub and my calendar first" is judged by the owner's own report at the end of the window; Cockpit cannot see other apps.
-- [ ] Confirm: a stale review is one that is still open more than 24 hours after Cockpit first showed it.
-- [ ] Confirm: the AI provider is OpenAI, called directly through its API with the owner's own `OPENAI_API_KEY` (never through Codex or a ChatGPT subscription); the default model is `gpt-6-luna`, and the brief is regenerated at most once per hour.
-- [ ] Confirm: Cockpit listens only on this machine (not on the local network).
+- [x] Confirmed: Phase 1 is tasks plus the open counter only; the calendar moves to Phase 2, though the requirements named calendar and tasks together as the first end-to-end flow. Settled by the owner accepting or moving the calendar into Phase 1.
+- [x] Confirmed: the threshold is 4 of 7 mornings in each of the two weeks (the owner's own "not working" line), counted as a majority of mornings.
+- [x] Confirmed: the 14-day window starts the day Phase 3 merges, since the bet compares Cockpit against opening GitHub first.
+- [x] Confirmed: "opened" means the page was loaded in a browser; one open per morning is enough to count that day.
+- [x] Confirmed: "before 10:00 local time" uses the clock and time zone of the machine running Cockpit.
+- [x] Confirmed: "I still open GitHub and my calendar first" is judged by the owner's own report at the end of the window; Cockpit cannot see other apps.
+- [x] Confirmed: a stale review is one that is still open more than 24 hours after Cockpit first showed it.
+- [x] Confirmed: the AI provider is OpenAI, called directly through its API with the owner's own `OPENAI_API_KEY` (never through Codex or a ChatGPT subscription); the default model is `gpt-6-luna`, and the brief is regenerated at most once per hour.
+- [x] Confirmed: Cockpit listens only on this machine (not on the local network).
 - [ ] Which rules make the best fallback brief? Settled by the owner reading a week of rules-based briefs in Phase 4.
