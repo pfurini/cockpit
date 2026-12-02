@@ -18,6 +18,14 @@ export function openDb(path: string): Database {
     type TEXT NOT NULL,
     at TEXT NOT NULL
   );`);
+  db.exec(`CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    completed_at TEXT
+  );`);
   return db;
 }
 
@@ -33,4 +41,54 @@ export function countEvents(db: Database): Record<EventType, number> {
     if ((EVENT_TYPES as readonly string[]).includes(row.type)) counts[row.type as EventType] = row.n;
   }
   return counts;
+}
+
+/** A task as the API returns it. The web UI imports this type, so the shape is defined once. */
+export type Task = {
+  id: number;
+  text: string;
+  done: boolean;
+  position: number;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+type TaskRow = { id: number; text: string; done: number; position: number; created_at: string; completed_at: string | null };
+
+function toTask(row: TaskRow): Task {
+  return {
+    id: Number(row.id),
+    text: row.text,
+    done: row.done === 1,
+    position: Number(row.position),
+    createdAt: row.created_at,
+    completedAt: row.completed_at,
+  };
+}
+
+function getTask(db: Database, id: number): Task | null {
+  const row = db.query("SELECT * FROM tasks WHERE id = ?").get(id) as TaskRow | null;
+  return row ? toTask(row) : null;
+}
+
+/** Every task, open and completed, in list order. */
+export function listTasks(db: Database): Task[] {
+  return (db.query("SELECT * FROM tasks ORDER BY position, id").all() as TaskRow[]).map(toTask);
+}
+
+/** Adds a task at the end of the list. `text` is already validated by the caller. */
+export function addTask(db: Database, text: string, at = new Date()): Task {
+  const result = db
+    .query("INSERT INTO tasks (text, position, created_at) VALUES (?, COALESCE((SELECT MAX(position) FROM tasks), 0) + 1, ?)")
+    .run(text, at.toISOString());
+  return getTask(db, Number(result.lastInsertRowid))!;
+}
+
+/**
+ * Marks a task done. Completing it again changes nothing and keeps the first completed time,
+ * so a retry never rewrites data. Returns null when there is no such task.
+ */
+export function completeTask(db: Database, id: number, at = new Date()): Task | null {
+  db.query("UPDATE tasks SET done = 1, completed_at = ? WHERE id = ? AND done = 0").run(at.toISOString(), id);
+  return getTask(db, id);
 }

@@ -41,3 +41,73 @@ test("stats prints the same format with no database at all", () => {
     rmSync(empty, { recursive: true, force: true });
   }
 });
+
+function postTask(text: unknown) {
+  return createApp(db).request("/api/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+}
+
+function complete(id: number | string) {
+  return createApp(db).request(`/api/tasks/${id}/complete`, { method: "POST" });
+}
+
+test("tasks start empty, and added tasks are listed in order", async () => {
+  expect(await (await createApp(db).request("/api/tasks")).json()).toEqual([]);
+
+  const first = await postTask("  Buy milk  ");
+  expect(first.status).toBe(201);
+  const a = await first.json();
+  expect(a).toMatchObject({ text: "Buy milk", done: false, completedAt: null });
+  const b = await (await postTask("Call Ana")).json();
+  expect(b.position).toBeGreaterThan(a.position);
+
+  const list = await (await createApp(db).request("/api/tasks")).json();
+  expect(list.map((t: { text: string }) => t.text)).toEqual(["Buy milk", "Call Ana"]);
+});
+
+test("a task without text is refused and nothing is stored", async () => {
+  for (const text of ["", "   ", undefined, 42]) {
+    const res = await postTask(text);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Task text is required");
+  }
+  const notJson = await createApp(db).request("/api/tasks", { method: "POST", body: "not json" });
+  expect(notJson.status).toBe(400);
+  expect(await (await createApp(db).request("/api/tasks")).json()).toEqual([]);
+});
+
+test("completing a task marks it done once, keeping the first completed time", async () => {
+  const task = await (await postTask("Write report")).json();
+  const res = await complete(task.id);
+  expect(res.status).toBe(200);
+  const done = await res.json();
+  expect(done).toMatchObject({ id: task.id, done: true });
+  expect(typeof done.completedAt).toBe("string");
+
+  const again = await (await complete(task.id)).json();
+  expect(again.completedAt).toBe(done.completedAt);
+});
+
+test("completing an unknown or malformed id is refused", async () => {
+  expect((await complete(999)).status).toBe(404);
+  expect((await complete("abc")).status).toBe(400);
+  expect((await complete(0)).status).toBe(400);
+});
+
+test("open and completed tasks survive closing and reopening the database", async () => {
+  const open = await (await postTask("Still open")).json();
+  const finished = await (await postTask("Finished")).json();
+  await complete(finished.id);
+
+  db.close();
+  db = openDb(join(dir, "app.db")); // afterEach closes this handle
+
+  const list = await (await createApp(db).request("/api/tasks")).json();
+  expect(list).toMatchObject([
+    { id: open.id, text: "Still open", done: false },
+    { id: finished.id, text: "Finished", done: true },
+  ]);
+});
