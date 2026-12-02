@@ -7,7 +7,7 @@
 ## How it runs
 - Install: `bun install`
 - Develop: `bun run dev` (Vite dev server for the UI, API server beside it)
-- Start (production mode): `bun run start`, one Bun process serving the API and the built UI, reading the port from `PORT` (default 3000)
+- Start (production mode): `bun run start` builds the UI, then runs one Bun process serving the API and the built UI, reading the port from `PORT` (default 3000)
 - Health: `GET /health` answers `200 ok` once the app is ready
 - Test everything: `bun run check` (`tsc --noEmit`, then `bun test`). CI runs exactly this.
 - The bet's command: `bun run stats`
